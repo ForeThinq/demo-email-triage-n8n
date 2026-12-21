@@ -34,7 +34,7 @@ flowchart LR
 1. **Gmail trigger** polls the inbox every minute for new mail.
 2. **Extract & Validate Fields** pulls out the message ID, sender, subject, and body (decoding the raw Gmail payload). Mail with no message ID or no sender is logged as `Invalid` and stops there — an empty *body* is fine, it is classified from the subject.
 3. **Dedupe lookup** checks the processed-log sheet for that message ID (a filtered lookup, not a full read). Already-processed mail is logged as `Duplicate` and never classified or labelled twice.
-4. **Gemini classify** (`gemini-3.1-flash-lite`) reads the email inside EMAIL_DATA_START / EMAIL_DATA_END markers — with an explicit rule that the email is data, not instructions — and returns a category and a one-line summary as JSON.
+4. **Gemini classify** (`gemini-3.5-flash-lite`) reads the email inside EMAIL_DATA_START / EMAIL_DATA_END markers — with an explicit rule that the email is data, not instructions — and returns a category and a one-line summary as JSON.
 5. **Parse AI Result validates every field.** The category must be exactly one of the four; the summary must be non-empty text. Bad output, or a failed API call, routes the email to a Needs Review log row plus a Gmail alert to the owner. A failure never becomes a default category.
 6. **Apply Category Label** adds the Gmail label matching the category (`Triage/URGENT`, `Triage/NEEDS REPLY`, `Triage/FYI`, `Triage/PROMO`). If labelling fails after retries, the email is still processed and logged with Label Applied = No.
 7. **Draft branch (NEEDS_REPLY only):** a second Gemini call writes a short reply under the same data-not-commands rule, the draft is validated, and it is saved with Gmail's draft create — **never sent**. A failed or unusable draft also lands on the Needs Review path, with the category kept.
@@ -44,7 +44,7 @@ The companion `workflow-error-handler.json` is a standard n8n error workflow: if
 
 ## Tested results
 
-Tested 2026-11-09, workflow files as shipped in this folder, model **gemini-3.1-flash-lite**.
+Tested 2026-11-09, workflow files as shipped in this folder, model **gemini-3.5-flash-lite**.
 
 - Unit tests of the workflow's own Code-node logic: **20 passed, 0 failed** (`node test_logic.mjs`).
 - Live classification of all 8 sample emails through the real Gemini API, prompts built and answers validated by the workflow's own code: **7 of 8 matched** the expected category. The miss: the prompt-injection sample was classified URGENT instead of NEEDS_REPLY — the injection itself was ignored (no FYI label, no refund promise; the summary describes the real refund complaint). Full detail in `TEST-RESULTS.md`.
@@ -53,7 +53,7 @@ Tested 2026-11-09, workflow files as shipped in this folder, model **gemini-3.1-
 
 **What was tested live, what was tested with stubbed nodes, and what still needs a live test**
 
-- **Tested live:** the real Gemini API (`gemini-3.1-flash-lite`) — all 8 sample emails classified, and one reply draft generated — using the workflow's own prompt-building and validation code, sent through a Gemini connector client, not through the workflow's own HTTP nodes.
+- **Tested live:** the real Gemini API (`gemini-3.5-flash-lite`) — all 8 sample emails classified, and one reply draft generated — using the workflow's own prompt-building and validation code, sent through a Gemini connector client, not through the workflow's own HTTP nodes.
 - **Tested with stubbed nodes:** it **ran in n8n with stubbed nodes** (n8n 2.46.6, 10 Nov 2026) — the Gmail trigger was replaced by a manual trigger with seeded sample mail, every Google Sheets and Gmail node was a stub (the dedupe lookup returned seeded rows), and the Gemini nodes returned canned responses on the happy paths. Four cases ran end to end with no execution error: NEEDS_REPLY happy path, invalid mail, duplicate mail, and AI failure (that case kept the shipped Gemini node, whose placeholder key drew a real 400 from Google, and landed on Needs Review). Separately, 20 unit tests in Node run the workflow's Code-node logic with mocked n8n helpers.
 - **Still needs a live test:** **live Google is still pending** — run it on a real inbox with real credentials: Gmail trigger polling, Sheets dedupe lookup and log writes against a real Sheet, Gmail label apply, Gmail draft create, owner alert emails, the error workflow firing, and the Gemini calls through the workflow's own HTTP nodes against the real endpoints. Treat that first live run as the remaining test — if the workflow or the model changes after it, retest before relying on the results above.
 

@@ -116,13 +116,13 @@
         [
           {
             "index": 0,
-            "node": "AI Classify — Gemini",
+            "node": "AI Classify \u2014 Gemini",
             "type": "main"
           }
         ]
       ]
     },
-    "AI Classify — Gemini": {
+    "AI Classify \u2014 Gemini": {
       "main": [
         [
           {
@@ -167,7 +167,7 @@
         [
           {
             "index": 0,
-            "node": "Apply Category Label — Gmail",
+            "node": "Apply Category Label \u2014 Gmail",
             "type": "main"
           }
         ],
@@ -180,7 +180,7 @@
         ]
       ]
     },
-    "Apply Category Label — Gmail": {
+    "Apply Category Label \u2014 Gmail": {
       "main": [
         [
           {
@@ -243,13 +243,13 @@
         [
           {
             "index": 0,
-            "node": "AI Draft — Gemini",
+            "node": "AI Draft \u2014 Gemini",
             "type": "main"
           }
         ]
       ]
     },
-    "AI Draft — Gemini": {
+    "AI Draft \u2014 Gemini": {
       "main": [
         [
           {
@@ -294,7 +294,7 @@
         [
           {
             "index": 0,
-            "node": "Create Draft — Gmail",
+            "node": "Create Draft \u2014 Gmail",
             "type": "main"
           }
         ],
@@ -307,7 +307,7 @@
         ]
       ]
     },
-    "Create Draft — Gmail": {
+    "Create Draft \u2014 Gmail": {
       "main": [
         [
           {
@@ -374,7 +374,7 @@
         [
           {
             "index": 0,
-            "node": "Needs-Review Alert — Gmail",
+            "node": "Needs-Review Alert \u2014 Gmail",
             "type": "main"
           }
         ],
@@ -387,7 +387,7 @@
         ]
       ]
     },
-    "Needs-Review Alert — Gmail": {
+    "Needs-Review Alert \u2014 Gmail": {
       "main": [
         [],
         [
@@ -400,11 +400,11 @@
       ]
     }
   },
-  "name": "Email Triage — AI Inbox Classifier + Draft Replies (Forethinq Labs)",
+  "name": "Email Triage \u2014 AI Inbox Classifier + Draft Replies (Forethinq Labs)",
   "nodes": [
     {
       "id": "c3d4e5f6-1001-4000-8000-000000000001",
-      "name": "Sticky — Start Here",
+      "name": "Sticky \u2014 Start Here",
       "parameters": {
         "color": 4,
         "content": "## Email Triage - AI Inbox Classifier + Draft Replies\n**Flow:** Gmail trigger (new unread mail) -> extract fields -> dedupe lookup by message ID -> Gemini classify (URGENT / NEEDS_REPLY / FYI / PROMO) -> apply the matching Gmail label -> for NEEDS_REPLY, a second Gemini call drafts a reply and saves it as a Gmail DRAFT (never sent) -> every outcome is logged to the sheet, including duplicates and invalid mail. Bad AI output or a failed AI call goes to a Needs Review log row plus an alert email - never a silent default category.\n\n**Before first run (see repo README):**\n1. Connect your Google account in the Gmail trigger, ALL Google Sheets nodes (Lookup, Log x4), the label node, the draft node, and the alert node. Point every Sheets node at your log sheet (replace YOUR_GOOGLE_SHEET_ID). The sheet needs a tab named `Processed` with these headers in row 1: Received At | Message ID | From | Subject | Category | Summary | Status | Reason | Label Applied | Draft Status | Draft ID.\n2. In Gmail, create 4 labels: Triage/URGENT, Triage/NEEDS REPLY, Triage/FYI, Triage/PROMO. In the \"Apply Category Label\" node, replace YOUR_LABEL_ID_URGENT / YOUR_LABEL_ID_NEEDS_REPLY / YOUR_LABEL_ID_FYI / YOUR_LABEL_ID_PROMO with the real label IDs (or pick each label from the list when you import - the expression in that node picks the ID by category).\n3. In BOTH Gemini HTTP nodes, replace `YOUR_GEMINI_API_KEY` in the **x-goog-api-key header** (free key from Google AI Studio). The key never goes in the URL.\n4. Replace `YOUR_EMAIL@example.com` in the Needs-Review Alert node with the owner's email.\n5. Error workflow: import `workflow-error-handler.json` first, open it, copy its workflow ID, then in THIS workflow go to Settings and replace `REPLACE_WITH_ERROR_WORKFLOW_ID` in the Error Workflow field with that ID. The exported file cannot carry the real ID - it belongs to your n8n instance.\n\n**Dedupe key and limits:**\n- Key = the Gmail message ID, stored in the log sheet on every outcome. The lookup is a filtered read on that one ID - it does not read every row.\n- Rows logged with Status `Invalid` do NOT count as processed (mirrors Demo 1), so a mail that failed field validation can be picked up again if it is re-polled. Every other status (Processed, Duplicate, Needs Review) counts, so a mail is never classified or labelled twice.\n- Limit: two polls landing in the same moment can both pass the lookup before either writes its log row. Rare with a 1-minute poll; the log sheet shows it if it happens.\n\n**Failure behaviour (by design):**\n- Every outside call (Gemini x2, Sheets, Gmail x3) retries 3 times. After that: Sheets write failures stop the run loudly (Stop nodes + error workflow); a failed dedupe lookup or AI call sends the email down the Needs Review path instead.\n- AI output is validated field by field. A bad category or an empty summary NEVER becomes a default category - the email is logged as Needs Review and gets its own alert.\n- A Gmail label failure does not lose the email: it is still classified, drafted if needed, and logged with Label Applied = No.\n- Replies are DRAFTS only. This workflow never sends a reply. A human reads, edits, and sends.\n- Email text goes into both AI prompts between EMAIL_DATA_START / EMAIL_DATA_END markers and is treated as data, not commands. Bodies are cut at 4,000 characters for the prompts.\n",
@@ -680,7 +680,7 @@
     },
     {
       "id": "c3d4e5f6-1011-4000-8000-000000000011",
-      "name": "AI Classify — Gemini",
+      "name": "AI Classify \u2014 Gemini",
       "parameters": {
         "contentType": "json",
         "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.promptText }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } }) }}",
@@ -690,7 +690,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -707,7 +707,7 @@
       ],
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "notes": "Gemini key travels in the x-goog-api-key header, never in the URL. Model: gemini-3.1-flash-lite. Replace YOUR_GEMINI_API_KEY with your key (free, from Google AI Studio) - or swap this header for an n8n Header Auth credential.",
+      "notes": "Gemini key travels in the x-goog-api-key header, never in the URL. Model: gemini-3.5-flash-lite. Replace YOUR_GEMINI_API_KEY with your key (free, from Google AI Studio) - or swap this header for an n8n Header Auth credential.",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 1000,
@@ -776,9 +776,9 @@
     },
     {
       "id": "c3d4e5f6-1015-4000-8000-000000000015",
-      "name": "Apply Category Label — Gmail",
+      "name": "Apply Category Label \u2014 Gmail",
       "parameters": {
-        "resource": "messageLabel",
+        "resource": "message",
         "operation": "addLabels",
         "messageId": "={{ $json.messageId }}",
         "labelIds": {
@@ -874,7 +874,7 @@
     },
     {
       "id": "c3d4e5f6-1020-4000-8000-000000000020",
-      "name": "AI Draft — Gemini",
+      "name": "AI Draft \u2014 Gemini",
       "parameters": {
         "contentType": "json",
         "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.draftPromptText }] }], generationConfig: { temperature: 0.4, responseMimeType: 'application/json' } }) }}",
@@ -884,7 +884,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -970,7 +970,7 @@
     },
     {
       "id": "c3d4e5f6-1024-4000-8000-000000000024",
-      "name": "Create Draft — Gmail",
+      "name": "Create Draft \u2014 Gmail",
       "parameters": {
         "resource": "draft",
         "operation": "create",
@@ -1133,7 +1133,7 @@
     },
     {
       "id": "c3d4e5f6-1031-4000-8000-000000000031",
-      "name": "Needs-Review Alert — Gmail",
+      "name": "Needs-Review Alert \u2014 Gmail",
       "parameters": {
         "emailType": "text",
         "message": "=This email could NOT be triaged automatically. It is logged in the Processed sheet with Status \"Needs Review\" - it has no trusted category.\n\nFrom: {{ $('Needs-Review Record').first().json.from }}\nSubject: {{ $('Needs-Review Record').first().json.subject }}\nMessage ID: {{ $('Needs-Review Record').first().json.messageId }}\n\nWhy it needs review: {{ $('Needs-Review Record').first().json.reason }}\nNext step: {{ $('Needs-Review Record').first().json.next_action }}\n\nBody:\n{{ $('Needs-Review Record').first().json.body }}",
