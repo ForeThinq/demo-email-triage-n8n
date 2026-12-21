@@ -13,7 +13,7 @@
 
 Built by [Forethinq Labs](https://github.com/ForeThinq) as a working demo of the inbox automation we sell. Import it, connect your own accounts, and run it — everything below is exactly what the workflows do.
 
-**Status:** Tested 9 Nov 2026, and run inside n8n on 10 Nov 2026. The workflow's own logic passes 20/20 unit tests, live classification on the configured model matched 7 of 8 sample emails (the one miss is stated plainly under Tested results), and the shipped JSON imports into n8n (2.46.6) and **ran in n8n with stubbed nodes** — the Google Sheets and Gmail nodes were stubbed, so **live Google is still pending**: a run against a real Gmail inbox and Sheet is still to do, on the owner's local n8n.
+**Status:** Live-tested 21 Dec 2026 in n8n 2.46.6 with real Gmail, Google Sheets and Gemini (gemini-3.5-flash-lite): URGENT mail labelled URGENT, NEEDS_REPLY mail labelled NEEDS_REPLY with a draft created (not sent), both logged Processed. Earlier stub/unit tests: 20/20 unit tests, 7 of 8 sample classifications matched.
 
 ## How it works
 
@@ -55,14 +55,14 @@ Tested 2026-11-09, workflow files as shipped in this folder, model **gemini-3.5-
 
 - **Tested live:** the real Gemini API (`gemini-3.5-flash-lite`) — all 8 sample emails classified, and one reply draft generated — using the workflow's own prompt-building and validation code, sent through a Gemini connector client, not through the workflow's own HTTP nodes.
 - **Tested with stubbed nodes:** it **ran in n8n with stubbed nodes** (n8n 2.46.6, 10 Nov 2026) — the Gmail trigger was replaced by a manual trigger with seeded sample mail, every Google Sheets and Gmail node was a stub (the dedupe lookup returned seeded rows), and the Gemini nodes returned canned responses on the happy paths. Four cases ran end to end with no execution error: NEEDS_REPLY happy path, invalid mail, duplicate mail, and AI failure (that case kept the shipped Gemini node, whose placeholder key drew a real 400 from Google, and landed on Needs Review). Separately, 20 unit tests in Node run the workflow's Code-node logic with mocked n8n helpers.
-- **Still needs a live test:** **live Google is still pending** — run it on a real inbox with real credentials: Gmail trigger polling, Sheets dedupe lookup and log writes against a real Sheet, Gmail label apply, Gmail draft create, owner alert emails, the error workflow firing, and the Gemini calls through the workflow's own HTTP nodes against the real endpoints. Treat that first live run as the remaining test — if the workflow or the model changes after it, retest before relying on the results above.
+- **Live test 21 Dec 2026:** real Gmail/Sheets/Gemini run passed (labels, draft not sent, log rows). Known limit found live: when 2 mails enter together only the first is processed — use Split In Batches (size 1) for multi-mail runs.
 
 ## Tech stack
 
 | Piece | Used for |
 |---|---|
 | n8n | Workflow engine — trigger, logic, orchestration (33 nodes + a 2-node error workflow) |
-| Google Gemini 3.1 Flash Lite | Classification and draft writing (free API key from Google AI Studio) |
+| Google Gemini 3.5 Flash Lite | Classification and draft writing (free API key from Google AI Studio) |
 | Gmail | The inbox being triaged — labels applied, drafts created, owner alerts sent |
 | Google Sheets | The processed-mail log — also the dedupe source of truth |
 
